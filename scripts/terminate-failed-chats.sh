@@ -38,19 +38,11 @@ if [ "$chat_count" -gt 0 ]; then
     ended_time=$(echo "$chat" | jq -r '.ended_time')
     
     echo "$(date -u +"%Y-%m-%d %H:%M:%S.%3NZ") - Ending chat $id with ended time: $ended_time"
-    curl -s -X POST "$CHATBOT_RUUTER_PUBLIC/chats/end" \
+    payload=$(jq -n --arg chatId "$id" --arg ended "$ended_time" '{chatId: $chatId, ended: $ended}')
+    curl -s -X POST "$CHATBOT_RUUTER_PRIVATE/cron-tasks/dead-chats/end" \
+      -H "x-ruuter-nonce: $(get_new_nonce)" \
       -H "Content-Type: application/json" \
-      -d "{
-        \"message\": {
-          \"chatId\": \"$id\",
-          \"authorRole\": \"end-user\",
-          \"authorTimestamp\": \"$ended_time\",
-          \"event\": \"CLIENT_LEFT_FOR_UNKNOWN_REASONS\"
-        },
-        \"status\": \"ENDED\",
-        \"domain\":\"none\",
-        \"ended\": \"$ended_time\"
-      }"
+      -d "$payload"
     echo
   done
 fi
